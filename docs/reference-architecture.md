@@ -680,6 +680,11 @@ account references. Key deployment recommendations:
 - Use **startupProbe** to handle slow JVM startup without premature restarts
 - Use **readinessProbe** to gate traffic until the app is ready
 - Use **livenessProbe** conservatively — only restart when truly stuck
+- Point probes at Spring Boot's probe groups, not the aggregate `/actuator/health`:
+  `/actuator/health/liveness` (startup + liveness: the app's own state only, so a
+  MongoDB outage does not restart every pod) and `/actuator/health/readiness`
+  (readiness: includes dependencies, so the pod leaves the Service when MongoDB is
+  down). Spring Boot enables both groups automatically on Kubernetes.
 
 ```yaml
 apiVersion: apps/v1
@@ -716,14 +721,14 @@ spec:
           startupProbe:
             httpGet:
               port: 8080
-              path: /actuator/health
+              path: /actuator/health/liveness
             initialDelaySeconds: 30
             periodSeconds: 10
             failureThreshold: 20
           readinessProbe:
             httpGet:
               port: 8080
-              path: /actuator/health
+              path: /actuator/health/readiness
             initialDelaySeconds: 0
             timeoutSeconds: 5
             periodSeconds: 10
@@ -731,7 +736,7 @@ spec:
           livenessProbe:
             httpGet:
               port: 8080
-              path: /actuator/info
+              path: /actuator/health/liveness
             initialDelaySeconds: 0
             timeoutSeconds: 5
             periodSeconds: 20

@@ -64,17 +64,27 @@ spec:
           limits:
             cpu: "1.0"
             memory: 512Mi
+        # First start runs the image's init step (temporary localhost-only mongod
+        # + mongosh creating the root user) before listening on the pod IP. Give
+        # it up to 5 minutes; liveness/readiness only begin once this passes, so
+        # a slow first start is no longer killed by liveness mid-init.
+        startupProbe:
+          tcpSocket:
+            port: 27017
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 30
         readinessProbe:
           tcpSocket:
             port: 27017
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           timeoutSeconds: 2
           periodSeconds: 10
           failureThreshold: 5
         livenessProbe:
           tcpSocket:
             port: 27017
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           timeoutSeconds: 2
           periodSeconds: 20
           failureThreshold: 5

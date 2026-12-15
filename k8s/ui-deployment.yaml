@@ -1,0 +1,75 @@
+# React UI (static files served by unprivileged nginx). nginx proxies /api/* to
+# the gateway Service, so the UI has no Kubernetes API access and needs no
+# service account token.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ui
+  labels:
+    app: ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ui
+  template:
+    metadata:
+      labels:
+        app: ui
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ui
+          image: ui:local
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "0.05"
+              memory: 32Mi
+            limits:
+              cpu: "0.5"
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              port: 8080
+              path: /healthz
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              port: 8080
+              path: /healthz
+            periodSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            # nginx writes its pid file and temp/cache files under /tmp.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ui
+  labels:
+    app: ui
+spec:
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP
+  selector:
+    app: ui

@@ -535,8 +535,8 @@ kind-setup: deps-docker deps-kubectl
 	@echo "Deploying Jaeger (tracing backend)..."
 	@$(KUBECTL) apply -f k8s/jaeger-config.yaml -n observability
 	@$(KUBECTL) apply -f k8s/jaeger-deployment.yaml -n observability
-	@echo "Waiting for MongoDB rollout..."
-	@$(KUBECTL) rollout status deployment/mongodb -n mongo --timeout=120s
+	@echo "Waiting for MongoDB rollout (first start runs user init; startupProbe allows 5 min)..."
+	@$(KUBECTL) rollout status deployment/mongodb -n mongo --timeout=300s
 	@echo "Waiting for Jaeger rollout..."
 	@$(KUBECTL) rollout status deployment/jaeger -n observability --timeout=120s
 
@@ -616,6 +616,7 @@ kind-down: kind-destroy
 MINIKUBE_PROFILE     ?= minikube
 MINIKUBE_KUBECTL     := kubectl --context=$(MINIKUBE_PROFILE)
 MINIKUBE_MAVEN_IMAGE ?= maven:3-eclipse-temurin-$(JAVA_MAJOR)
+UI_PORT              ?= 3000
 
 #minikube-build: @ Build service jars: `make build` if mise is installed, else inside a Maven container
 # With mise present this is exactly what the kind flow does (image-build -> build).
@@ -634,7 +635,7 @@ minikube-build: deps-docker
 			mvn -B -Duser.home=/var/maven install -Dmaven.test.skip=true -Ddependency-check.skip=true; \
 	fi
 
-#minikube-image: @ Build service images and load them into minikube
+#minikube-image: @ Build service + UI images and load them into minikube
 minikube-image: minikube-build
 	@for svc in $(SERVICES); do \
 		echo "Building $$svc:$(IMAGE_TAG)..."; \
@@ -642,6 +643,11 @@ minikube-image: minikube-build
 		echo "Loading $$svc:$(IMAGE_TAG) into minikube..."; \
 		minikube -p $(MINIKUBE_PROFILE) image load --overwrite $$svc:$(IMAGE_TAG) || exit 1; \
 	done
+	@# The UI's Dockerfile builds the React app itself (Node stage), so no host Node is needed.
+	@echo "Building ui:$(IMAGE_TAG)..."
+	@docker build -t ui:$(IMAGE_TAG) ui/
+	@echo "Loading ui:$(IMAGE_TAG) into minikube..."
+	@minikube -p $(MINIKUBE_PROFILE) image load --overwrite ui:$(IMAGE_TAG)
 
 #minikube-setup: @ Create namespaces, RBAC, service accounts, MongoDB and Jaeger in minikube
 minikube-setup: deps-kubectl
@@ -661,10 +667,10 @@ minikube-deploy: minikube-setup minikube-image
 	@# (e.g. V1PodStatus.allocatedResources on K8s 1.37), crashing the app at
 	@# startup when the Kubernetes health/info contributors read their own pod.
 	@# Turn those contributors off here; discovery and config are unaffected.
-	@# The liveness probe hits /actuator/info. The ConfigMap's exposure setting is
-	@# not applied (ConfigMaps are not loaded as Spring config under Boot 4, see
-	@# the deployment manifests), so expose it explicitly, and enable the built-in
-	@# Java info contributor so the endpoint has content (an empty info → 404).
+	@# The ConfigMap's actuator exposure (health,info,metrics,prometheus) is not
+	@# applied — ConfigMaps are not loaded as Spring config under Boot 4 (see
+	@# ADR-0001) — so set it explicitly. Probes use /actuator/health/{liveness,
+	@# readiness}, which need only `health` and work either way.
 	@# Sized for a small single-node minikube: each service uses ~250-300Mi, so
 	@# reserve 512Mi instead of the manifests' 1Gi request (the 1Gi limit stays,
 	@# as burst headroom). Recreate stops the old pod before starting the new one,
@@ -682,7 +688,7 @@ minikube-deploy: minikube-setup minikube-image
 			SPRING_CLOUD_DISCOVERY_CLIENT_HEALTHINDICATOR_ENABLED=false \
 			MANAGEMENT_HEALTH_KUBERNETES_ENABLED=false \
 			MANAGEMENT_INFO_KUBERNETES_ENABLED=false \
-			MANAGEMENT_INFO_JAVA_ENABLED=true \
+			MANAGEMENT_INFO_JAVA_ENABLED- \
 			MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,info,metrics,prometheus >/dev/null; \
 		$(MINIKUBE_KUBECTL) rollout resume deployment/$$svc -n $$svc >/dev/null; \
 		$(MINIKUBE_KUBECTL) rollout restart deployment/$$svc -n $$svc >/dev/null; \
@@ -691,7 +697,13 @@ minikube-deploy: minikube-setup minikube-image
 		echo "Waiting for $$svc rollout..."; \
 		$(MINIKUBE_KUBECTL) rollout status deployment/$$svc -n $$svc --timeout=300s || exit 1; \
 	done
-	@echo "Deployed. Run 'make minikube-gateway' and open http://localhost:$(GATEWAY_PORT)/swagger-ui.html"
+	@# React UI: nginx serving the app and proxying /api/* to the gateway.
+	@echo "Deploying ui..."
+	@$(MINIKUBE_KUBECTL) create namespace ui --dry-run=client -o yaml | $(MINIKUBE_KUBECTL) apply -f - >/dev/null
+	@$(MINIKUBE_KUBECTL) apply -n ui -f k8s/ui-deployment.yaml
+	@$(MINIKUBE_KUBECTL) rollout restart deployment/ui -n ui >/dev/null
+	@$(MINIKUBE_KUBECTL) rollout status deployment/ui -n ui --timeout=120s
+	@echo "Deployed. UI: 'make minikube-ui' -> http://localhost:$(UI_PORT)  |  API: 'make minikube-gateway' -> http://localhost:$(GATEWAY_PORT)/swagger-ui.html"
 
 #minikube-up: @ Alias for minikube-deploy
 minikube-up: minikube-deploy
@@ -699,6 +711,7 @@ minikube-up: minikube-deploy
 #minikube-undeploy: @ Remove the services from minikube (keeps MongoDB, Jaeger and namespaces)
 minikube-undeploy:
 	@$(MAKE) --no-print-directory kind-undeploy KUBECTL="$(MINIKUBE_KUBECTL)"
+	@$(MINIKUBE_KUBECTL) delete -n ui -f k8s/ui-deployment.yaml --ignore-not-found=true
 
 #minikube-down: @ Delete everything this project created in minikube (namespaces + RBAC)
 minikube-down: deps-kubectl
@@ -706,7 +719,13 @@ minikube-down: deps-kubectl
 		$(MINIKUBE_KUBECTL) delete namespace $$ns --ignore-not-found=true; \
 		$(MINIKUBE_KUBECTL) delete clusterrolebinding $(SA_NAME)-$$ns --ignore-not-found=true; \
 	done
+	@$(MINIKUBE_KUBECTL) delete namespace ui --ignore-not-found=true
 	@$(MINIKUBE_KUBECTL) delete -f k8s/rbac-cluster-role.yaml --ignore-not-found=true
+
+#minikube-ui: @ Port-forward the React UI to localhost (Ctrl-C to stop)
+minikube-ui: deps-kubectl
+	@echo "UI: http://localhost:$(UI_PORT)"
+	@$(MINIKUBE_KUBECTL) port-forward -n ui svc/ui $(UI_PORT):80
 
 #minikube-gateway: @ Port-forward the gateway to localhost (Ctrl-C to stop)
 minikube-gateway: deps-kubectl
@@ -886,7 +905,7 @@ renovate-validate: renovate-bootstrap
 	image-build image-load container-structure-test \
 	kind-create kind-setup kind-deploy kind-undeploy kind-redeploy kind-destroy kind-up kind-down \
 	minikube-build minikube-image minikube-setup minikube-deploy minikube-up \
-	minikube-undeploy minikube-down minikube-gateway minikube-jaeger minikube-populate \
+	minikube-undeploy minikube-down minikube-ui minikube-gateway minikube-jaeger minikube-populate \
 	e2e e2e-test populate \
 	gateway-url gateway-open jaeger-open \
 	logs-employee logs-department logs-organization logs-gateway \
