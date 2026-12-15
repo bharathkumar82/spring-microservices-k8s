@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -19,6 +20,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
 import vmware.services.organization.client.DepartmentClient;
 import vmware.services.organization.client.EmployeeClient;
+import vmware.services.organization.model.CreateOrganizationRequest;
 import vmware.services.organization.model.Organization;
 import vmware.services.organization.repository.OrganizationRepository;
 
@@ -50,7 +52,7 @@ class OrganizationControllerTest {
 
   @Test
   void shouldCreateOrganization() {
-    Organization org = new Organization("MegaCorp", "Main Street");
+    CreateOrganizationRequest org = new CreateOrganizationRequest("MegaCorp", "Main Street");
 
     client
         .post()
@@ -94,5 +96,23 @@ class OrganizationControllerTest {
         .isOk()
         .expectBody(Organization.class)
         .value(body -> assertThat(body.getName()).isEqualTo("MegaCorp"));
+  }
+
+  @Test
+  void shouldIgnoreClientSuppliedIdOnCreate() {
+    client
+        .post()
+        .uri("/")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body("{\"id\":\"client-chosen\",\"name\":\"MegaCorp\",\"address\":\"Main Street\"}")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody(Organization.class)
+        .value(
+            body -> {
+              assertThat(body.getName()).isEqualTo("MegaCorp");
+              assertThat(body.getId()).isNotNull().isNotEqualTo("client-chosen");
+            });
   }
 }

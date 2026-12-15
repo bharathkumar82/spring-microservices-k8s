@@ -8,11 +8,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
+import vmware.services.employee.model.CreateEmployeeRequest;
 import vmware.services.employee.model.Employee;
 import vmware.services.employee.repository.EmployeeRepository;
 
@@ -36,7 +38,7 @@ class EmployeeControllerTest {
 
   @Test
   void shouldCreateEmployee() {
-    Employee emp = new Employee("1", "1", "Smith", 25, "engineer");
+    CreateEmployeeRequest emp = new CreateEmployeeRequest("1", "1", "Smith", 25, "engineer");
 
     client
         .post()
@@ -110,5 +112,24 @@ class EmployeeControllerTest {
   @Test
   void shouldReturn404WhenEmployeeNotFound() {
     client.get().uri("/nonexistent-id").exchange().expectStatus().isNotFound();
+  }
+
+  @Test
+  void shouldIgnoreClientSuppliedIdOnCreate() {
+    client
+        .post()
+        .uri("/")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(
+            "{\"id\":\"client-chosen\",\"organizationId\":\"1\",\"departmentId\":\"1\",\"name\":\"Smith\",\"age\":25,\"position\":\"engineer\"}")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody(Employee.class)
+        .value(
+            body -> {
+              assertThat(body.getName()).isEqualTo("Smith");
+              assertThat(body.getId()).isNotNull().isNotEqualTo("client-chosen");
+            });
   }
 }

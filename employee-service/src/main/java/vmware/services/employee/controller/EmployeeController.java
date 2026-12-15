@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import vmware.services.employee.model.CreateEmployeeRequest;
 import vmware.services.employee.model.Employee;
 import vmware.services.employee.repository.EmployeeRepository;
 
@@ -23,7 +24,14 @@ public class EmployeeController {
   @Autowired EmployeeRepository repository;
 
   @PostMapping("/")
-  public Employee add(@RequestBody Employee employee) {
+  public Employee add(@RequestBody CreateEmployeeRequest request) {
+    Employee employee =
+        new Employee(
+            request.organizationId(),
+            request.departmentId(),
+            request.name(),
+            request.age(),
+            request.position());
     LOGGER.info("Employee add: {}", employee);
     return repository.save(employee);
   }

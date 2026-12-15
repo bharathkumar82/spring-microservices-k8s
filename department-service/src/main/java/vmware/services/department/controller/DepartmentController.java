@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import vmware.services.department.client.EmployeeClient;
+import vmware.services.department.model.CreateDepartmentRequest;
 import vmware.services.department.model.Department;
 import vmware.services.department.repository.DepartmentRepository;
 
@@ -25,7 +26,8 @@ public class DepartmentController {
   @Autowired EmployeeClient employeeClient;
 
   @PostMapping("/")
-  public Department add(@RequestBody Department department) {
+  public Department add(@RequestBody CreateDepartmentRequest request) {
+    Department department = new Department(request.organizationId(), request.name());
     LOGGER.info("Department add: {}", department);
     return repository.save(department);
   }

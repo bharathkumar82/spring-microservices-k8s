@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import vmware.services.organization.client.DepartmentClient;
 import vmware.services.organization.client.EmployeeClient;
+import vmware.services.organization.model.CreateOrganizationRequest;
 import vmware.services.organization.model.Organization;
 import vmware.services.organization.repository.OrganizationRepository;
 
@@ -27,7 +28,8 @@ public class OrganizationController {
   @Autowired EmployeeClient employeeClient;
 
   @PostMapping
-  public Organization add(@RequestBody Organization organization) {
+  public Organization add(@RequestBody CreateOrganizationRequest request) {
+    Organization organization = new Organization(request.name(), request.address());
     LOGGER.info("Organization add: {}", organization);
     return repository.save(organization);
   }

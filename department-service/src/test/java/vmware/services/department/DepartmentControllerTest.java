@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -18,6 +19,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
 import vmware.services.department.client.EmployeeClient;
+import vmware.services.department.model.CreateDepartmentRequest;
 import vmware.services.department.model.Department;
 import vmware.services.department.repository.DepartmentRepository;
 
@@ -44,7 +46,7 @@ class DepartmentControllerTest {
 
   @Test
   void shouldCreateDepartment() {
-    Department dept = new Department("1", "Engineering");
+    CreateDepartmentRequest dept = new CreateDepartmentRequest("1", "Engineering");
 
     client
         .post()
@@ -92,6 +94,24 @@ class DepartmentControllerTest {
             body -> {
               assertThat(body).hasSize(1);
               assertThat(body[0].getName()).isEqualTo("Engineering");
+            });
+  }
+
+  @Test
+  void shouldIgnoreClientSuppliedIdOnCreate() {
+    client
+        .post()
+        .uri("/")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body("{\"id\":\"client-chosen\",\"organizationId\":\"1\",\"name\":\"Engineering\"}")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody(Department.class)
+        .value(
+            body -> {
+              assertThat(body.getName()).isEqualTo("Engineering");
+              assertThat(body.getId()).isNotNull().isNotEqualTo("client-chosen");
             });
   }
 }
