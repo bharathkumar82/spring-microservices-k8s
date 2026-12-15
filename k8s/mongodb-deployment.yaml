@@ -52,13 +52,18 @@ spec:
             secretKeyRef:
               name: mongodb
               key: database-password
+        # 512Mi, not 300Mi: on first start the image's entrypoint runs a
+        # temporary localhost-only mongod (~125Mi) AND mongosh (~170Mi) to
+        # create the root user. At 300Mi the pair sits at the cgroup limit,
+        # thrashes, never finishes init, and the liveness probe kills it —
+        # forever, since there is no volume and every restart re-runs init.
         resources:
           requests:
             cpu: "0.2"
-            memory: 300Mi
+            memory: 512Mi
           limits:
             cpu: "1.0"
-            memory: 300Mi
+            memory: 512Mi
         readinessProbe:
           tcpSocket:
             port: 27017

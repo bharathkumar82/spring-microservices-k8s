@@ -6,6 +6,15 @@ spring:
       discovery:
         all-namespaces: true
 
+# Swagger "Try it out" must go through the gateway, which routes /department/** here.
+# Without this, springdoc advertises the pod's own address (http://<pod-ip>:8080),
+# which a browser outside the cluster cannot reach. Relative, so it resolves
+# against whatever host serves the gateway's Swagger UI.
+springdoc:
+  open-api:
+    servers:
+      - url: /department
+
 # OTLP exporters: project routes metrics to Prometheus (micrometer-registry-prometheus)
 # and logs to stdout. Only TRACING uses OTLP→Jaeger. Disabling metrics+logs here so
 # the app boots in standalone (smoke-test `docker run` with no env) — the metrics
