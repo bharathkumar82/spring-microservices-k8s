@@ -38,7 +38,7 @@ class EmployeeNotFoundIT {
   @Test
   void shouldReturnEmployeeWhenIdExists() {
     repository.deleteAll();
-    Employee saved = repository.save(new Employee(1L, 1L, "Alice", 30, "engineer"));
+    Employee saved = repository.save(new Employee("1", "1", "Alice", 30, "engineer"));
     String id = saved.getId();
 
     client
@@ -52,8 +52,8 @@ class EmployeeNotFoundIT {
             body -> {
               assertThat(body.getId()).isEqualTo(id);
               assertThat(body.getName()).isEqualTo("Alice");
-              assertThat(body.getOrganizationId()).isEqualTo(1L);
-              assertThat(body.getDepartmentId()).isEqualTo(1L);
+              assertThat(body.getOrganizationId()).isEqualTo("1");
+              assertThat(body.getDepartmentId()).isEqualTo("1");
               assertThat(body.getAge()).isEqualTo(30);
               assertThat(body.getPosition()).isEqualTo("engineer");
             });

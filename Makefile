@@ -665,15 +665,26 @@ minikube-deploy: minikube-setup minikube-image
 	@# not applied (ConfigMaps are not loaded as Spring config under Boot 4, see
 	@# the deployment manifests), so expose it explicitly, and enable the built-in
 	@# Java info contributor so the endpoint has content (an empty info → 404).
-	@# `set env` also changes the pod template, so it doubles as the restart
-	@# that picks up images re-loaded under the same :local tag.
+	@# Sized for a small single-node minikube: each service uses ~250-300Mi, so
+	@# reserve 512Mi instead of the manifests' 1Gi request (the 1Gi limit stays,
+	@# as burst headroom). Recreate stops the old pod before starting the new one,
+	@# so a redeploy never needs room for two copies of a service; RollingUpdate
+	@# left new pods Pending on "Insufficient memory" until old ones went away.
+	@# The deployment is paused while it is edited so all of this, plus the
+	@# restart that picks up images re-loaded under the same :local tag, rolls
+	@# out once rather than once per edit.
 	@for svc in $(SERVICES); do \
+		$(MINIKUBE_KUBECTL) rollout pause deployment/$$svc -n $$svc >/dev/null 2>&1 || true; \
+		$(MINIKUBE_KUBECTL) patch deployment/$$svc -n $$svc --type=json \
+			-p '[{"op":"replace","path":"/spec/strategy","value":{"type":"Recreate"}}]' >/dev/null; \
+		$(MINIKUBE_KUBECTL) set resources deployment/$$svc -n $$svc --requests=memory=512Mi >/dev/null; \
 		$(MINIKUBE_KUBECTL) set env deployment/$$svc -n $$svc \
 			SPRING_CLOUD_DISCOVERY_CLIENT_HEALTHINDICATOR_ENABLED=false \
 			MANAGEMENT_HEALTH_KUBERNETES_ENABLED=false \
 			MANAGEMENT_INFO_KUBERNETES_ENABLED=false \
 			MANAGEMENT_INFO_JAVA_ENABLED=true \
 			MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,info,metrics,prometheus >/dev/null; \
+		$(MINIKUBE_KUBECTL) rollout resume deployment/$$svc -n $$svc >/dev/null; \
 		$(MINIKUBE_KUBECTL) rollout restart deployment/$$svc -n $$svc >/dev/null; \
 	done
 	@for svc in $(SERVICES); do \

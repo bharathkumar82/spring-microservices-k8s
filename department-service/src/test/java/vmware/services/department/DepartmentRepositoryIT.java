@@ -32,14 +32,14 @@ class DepartmentRepositoryIT {
   @BeforeEach
   void seed() {
     repository.deleteAll();
-    repository.save(new Department(1L, "Engineering"));
-    repository.save(new Department(1L, "Marketing"));
-    repository.save(new Department(2L, "Finance"));
+    repository.save(new Department("1", "Engineering"));
+    repository.save(new Department("1", "Marketing"));
+    repository.save(new Department("2", "Finance"));
   }
 
   @Test
   void findByOrganizationIdReturnsOnlyMatchingOrganization() {
-    assertThat(repository.findByOrganizationId(1L))
+    assertThat(repository.findByOrganizationId("1"))
         .hasSize(2)
         .extracting(Department::getName)
         .containsExactlyInAnyOrder("Engineering", "Marketing");
@@ -47,7 +47,7 @@ class DepartmentRepositoryIT {
 
   @Test
   void findByOrganizationIdIsolatesTenants() {
-    assertThat(repository.findByOrganizationId(2L))
+    assertThat(repository.findByOrganizationId("2"))
         .hasSize(1)
         .extracting(Department::getName)
         .containsExactly("Finance");
@@ -55,6 +55,6 @@ class DepartmentRepositoryIT {
 
   @Test
   void findByOrganizationIdReturnsEmptyForUnknownOrganization() {
-    assertThat(repository.findByOrganizationId(999L)).isEmpty();
+    assertThat(repository.findByOrganizationId("999")).isEmpty();
   }
 }

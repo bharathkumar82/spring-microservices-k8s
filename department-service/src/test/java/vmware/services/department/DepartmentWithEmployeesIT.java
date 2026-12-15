@@ -84,7 +84,7 @@ class DepartmentWithEmployeesIT {
 
   @Test
   void shouldFanOutToEmployeeServiceAndReturnHydratedDepartments() {
-    Department engineering = repository.save(new Department(42L, "Engineering"));
+    Department engineering = repository.save(new Department("42", "Engineering"));
     String deptId = engineering.getId();
 
     wireMock.stubFor(
@@ -128,7 +128,7 @@ class DepartmentWithEmployeesIT {
    */
   @Test
   void shouldPropagatePeerFailureWhenEmployeeServiceReturns5xx() {
-    Department engineering = repository.save(new Department(42L, "Engineering"));
+    Department engineering = repository.save(new Department("42", "Engineering"));
     String deptId = engineering.getId();
 
     wireMock.stubFor(

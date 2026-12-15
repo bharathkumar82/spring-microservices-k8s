@@ -39,10 +39,10 @@ class EmployeeFinderIT {
   @BeforeEach
   void seed() {
     repository.deleteAll();
-    repository.save(new Employee(1L, 1L, "Alice", 30, "engineer"));
-    repository.save(new Employee(1L, 1L, "Bob", 35, "architect"));
-    repository.save(new Employee(1L, 2L, "Carol", 28, "manager"));
-    repository.save(new Employee(2L, 3L, "Dave", 40, "director"));
+    repository.save(new Employee("1", "1", "Alice", 30, "engineer"));
+    repository.save(new Employee("1", "1", "Bob", 35, "architect"));
+    repository.save(new Employee("1", "2", "Carol", 28, "manager"));
+    repository.save(new Employee("2", "3", "Dave", 40, "director"));
   }
 
   @Test

@@ -32,15 +32,15 @@ class EmployeeRepositoryIT {
   @BeforeEach
   void seed() {
     repository.deleteAll();
-    repository.save(new Employee(1L, 1L, "Alice", 30, "engineer"));
-    repository.save(new Employee(1L, 1L, "Bob", 35, "architect"));
-    repository.save(new Employee(1L, 2L, "Carol", 28, "manager"));
-    repository.save(new Employee(2L, 3L, "Dave", 40, "director"));
+    repository.save(new Employee("1", "1", "Alice", 30, "engineer"));
+    repository.save(new Employee("1", "1", "Bob", 35, "architect"));
+    repository.save(new Employee("1", "2", "Carol", 28, "manager"));
+    repository.save(new Employee("2", "3", "Dave", 40, "director"));
   }
 
   @Test
   void findByDepartmentIdReturnsOnlyMatchingDepartment() {
-    assertThat(repository.findByDepartmentId(1L))
+    assertThat(repository.findByDepartmentId("1"))
         .hasSize(2)
         .extracting(Employee::getName)
         .containsExactlyInAnyOrder("Alice", "Bob");
@@ -48,12 +48,12 @@ class EmployeeRepositoryIT {
 
   @Test
   void findByDepartmentIdReturnsEmptyForUnknownDepartment() {
-    assertThat(repository.findByDepartmentId(999L)).isEmpty();
+    assertThat(repository.findByDepartmentId("999")).isEmpty();
   }
 
   @Test
   void findByOrganizationIdReturnsAllEmployeesInOrganization() {
-    assertThat(repository.findByOrganizationId(1L))
+    assertThat(repository.findByOrganizationId("1"))
         .hasSize(3)
         .extracting(Employee::getName)
         .containsExactlyInAnyOrder("Alice", "Bob", "Carol");
@@ -61,7 +61,7 @@ class EmployeeRepositoryIT {
 
   @Test
   void findByOrganizationIdIsolatesTenants() {
-    assertThat(repository.findByOrganizationId(2L))
+    assertThat(repository.findByOrganizationId("2"))
         .hasSize(1)
         .extracting(Employee::getName)
         .containsExactly("Dave");

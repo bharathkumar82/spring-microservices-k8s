@@ -8,9 +8,9 @@ public class Employee {
 
   @Id private String id;
 
-  private Long organizationId;
+  private String organizationId;
 
-  private Long departmentId;
+  private String departmentId;
 
   private String name;
 
@@ -20,7 +20,8 @@ public class Employee {
 
   public Employee() {}
 
-  public Employee(Long organizationId, Long departmentId, String name, int age, String position) {
+  public Employee(
+      String organizationId, String departmentId, String name, int age, String position) {
     this.organizationId = organizationId;
     this.departmentId = departmentId;
     this.name = name;
@@ -36,19 +37,19 @@ public class Employee {
     this.id = id;
   }
 
-  public Long getOrganizationId() {
+  public String getOrganizationId() {
     return organizationId;
   }
 
-  public void setOrganizationId(Long organizationId) {
+  public void setOrganizationId(String organizationId) {
     this.organizationId = organizationId;
   }
 
-  public Long getDepartmentId() {
+  public String getDepartmentId() {
     return departmentId;
   }
 
-  public void setDepartmentId(Long departmentId) {
+  public void setDepartmentId(String departmentId) {
     this.departmentId = departmentId;
   }
 

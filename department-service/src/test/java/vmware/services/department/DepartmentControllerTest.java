@@ -44,7 +44,7 @@ class DepartmentControllerTest {
 
   @Test
   void shouldCreateDepartment() {
-    Department dept = new Department(1L, "Engineering");
+    Department dept = new Department("1", "Engineering");
 
     client
         .post()
@@ -63,8 +63,8 @@ class DepartmentControllerTest {
 
   @Test
   void shouldListAllDepartments() {
-    repository.save(new Department(1L, "Engineering"));
-    repository.save(new Department(1L, "Marketing"));
+    repository.save(new Department("1", "Engineering"));
+    repository.save(new Department("1", "Marketing"));
 
     client
         .get()
@@ -78,8 +78,8 @@ class DepartmentControllerTest {
 
   @Test
   void shouldFindByOrganization() {
-    repository.save(new Department(1L, "Engineering"));
-    repository.save(new Department(2L, "Marketing"));
+    repository.save(new Department("1", "Engineering"));
+    repository.save(new Department("2", "Marketing"));
 
     client
         .get()

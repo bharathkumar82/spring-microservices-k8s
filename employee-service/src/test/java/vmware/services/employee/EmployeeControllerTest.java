@@ -36,7 +36,7 @@ class EmployeeControllerTest {
 
   @Test
   void shouldCreateEmployee() {
-    Employee emp = new Employee(1L, 1L, "Smith", 25, "engineer");
+    Employee emp = new Employee("1", "1", "Smith", 25, "engineer");
 
     client
         .post()
@@ -56,8 +56,8 @@ class EmployeeControllerTest {
 
   @Test
   void shouldListAllEmployees() {
-    repository.save(new Employee(1L, 1L, "Smith", 25, "engineer"));
-    repository.save(new Employee(1L, 1L, "Johns", 45, "manager"));
+    repository.save(new Employee("1", "1", "Smith", 25, "engineer"));
+    repository.save(new Employee("1", "1", "Johns", 45, "manager"));
 
     client
         .get()
@@ -71,8 +71,8 @@ class EmployeeControllerTest {
 
   @Test
   void shouldFindByDepartment() {
-    repository.save(new Employee(1L, 1L, "Smith", 25, "engineer"));
-    repository.save(new Employee(1L, 2L, "Jones", 30, "analyst"));
+    repository.save(new Employee("1", "1", "Smith", 25, "engineer"));
+    repository.save(new Employee("1", "2", "Jones", 30, "analyst"));
 
     client
         .get()
@@ -90,8 +90,8 @@ class EmployeeControllerTest {
 
   @Test
   void shouldFindByOrganization() {
-    repository.save(new Employee(1L, 1L, "Smith", 25, "engineer"));
-    repository.save(new Employee(2L, 1L, "Jones", 30, "analyst"));
+    repository.save(new Employee("1", "1", "Smith", 25, "engineer"));
+    repository.save(new Employee("2", "1", "Jones", 30, "analyst"));
 
     client
         .get()

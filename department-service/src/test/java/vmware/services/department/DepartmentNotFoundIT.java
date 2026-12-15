@@ -39,7 +39,7 @@ class DepartmentNotFoundIT {
   @Test
   void shouldReturnDepartmentWhenIdExists() {
     repository.deleteAll();
-    Department saved = repository.save(new Department(1L, "Engineering"));
+    Department saved = repository.save(new Department("1", "Engineering"));
     String id = saved.getId();
 
     client
@@ -53,7 +53,7 @@ class DepartmentNotFoundIT {
             body -> {
               assertThat(body.getId()).isEqualTo(id);
               assertThat(body.getName()).isEqualTo("Engineering");
-              assertThat(body.getOrganizationId()).isEqualTo(1L);
+              assertThat(body.getOrganizationId()).isEqualTo("1");
             });
   }
 

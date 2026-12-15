@@ -45,14 +45,15 @@ public class DepartmentController {
   }
 
   @GetMapping("/organization/{organizationId}")
-  public List<Department> findByOrganization(@PathVariable("organizationId") Long organizationId) {
+  public List<Department> findByOrganization(
+      @PathVariable("organizationId") String organizationId) {
     LOGGER.info("Department find: organizationId={}", organizationId);
     return repository.findByOrganizationId(organizationId);
   }
 
   @GetMapping("/organization/{organizationId}/with-employees")
   public List<Department> findByOrganizationWithEmployees(
-      @PathVariable("organizationId") Long organizationId) {
+      @PathVariable("organizationId") String organizationId) {
     LOGGER.info("Department find: organizationId={}", organizationId);
     List<Department> departments = repository.findByOrganizationId(organizationId);
     departments.forEach(d -> d.setEmployees(employeeClient.findByDepartment(d.getId())));
